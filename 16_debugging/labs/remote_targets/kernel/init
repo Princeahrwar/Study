@@ -1,0 +1,8 @@
+#!/bin/sh
+# init: the whole user space of the test VM: mount, report, load the module, run uname, power off
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+echo "init: up, kernel $(uname -r)"
+insmod /hello.ko
+uname -n
+echo "init: done"
+poweroff -f
