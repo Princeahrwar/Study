@@ -1,0 +1,6 @@
+// lockwait.bt: the contended path of a mutex enters the kernel (futex wait); count those waits and time them
+tracepoint:syscalls:sys_enter_futex /comm == "contend" && (args.op & 127) == 0/ { @start[tid] = nsecs; @futex_waits = count(); }
+tracepoint:syscalls:sys_exit_futex /@start[tid]/ {
+    @wait_us = hist((nsecs - @start[tid]) / 1000); @total_wait_ms = sum((nsecs - @start[tid]) / 1000000); delete(@start[tid]);
+}
+END { clear(@start); }
