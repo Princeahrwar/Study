@@ -61,6 +61,7 @@ Networking questions arrive from several directions: "what happens when you type
 | 24 | [`24_networking_coding_drills.md`](24_networking_coding_drills.md) | Networking coding drills | Added 29 Nov 2026 (fourth Tier 2 addition, section 11). Seven tested C and C++ drills with the habits behind them (read bytes and never cast, bounds before reads, wide integers, a brute-force oracle, sanitizers): the Internet checksum and its RFC 1624 incremental update (checked against `scapy` and two million random updates); a bounds-checked Ethernet, VLAN, IPv4 and TCP or UDP parser (every prefix, fuzzing, 400 `scapy` packets); longest-prefix match with a trie in a flat array and the production alternatives; a token bucket in integers (drift, overflow, clock steps); ECMP hashing with remap cost on failure, rendezvous hashing and hash polarisation; BGP best-path selection from an update stream and the non-transitive MED comparator; a flow table with idle timeout and bounded size. 20 interview questions, 7 scenarios. NET 15 section 3.16 (Q132 to Q139) added | none |
 | 25 | [`25_wan_and_service_provider_networking.md`](25_wan_and_service_provider_networking.md) | WAN and service provider networking | Added 29 Nov 2026 (Tier 3, section 11). VRF, GRE and IP-in-IP, MPLS and LDP, L3VPN (RD, RT, two-label stack), IS-IS, segment routing, PIM sparse mode, SD-WAN and LISP in outline, RPKI origin validation and route leaks. A four-router lab of real FRR daemons gave the IS-IS (ECMP, metric, overload bit), LDP, BGP VPNv4 (real bgpd accepting an injected UPDATE, decoded with `tshark`), PIM-SM and IS-IS segment-routing output; the encapsulation overheads were checked against `scapy` packets. The kernel has no MPLS, VRF or GRE, so the label forwarding is a stated model. 20 interview questions, 7 scenarios. NET 15 section 3.17 (Q140 to Q148) added | none |
 | 26 | [`26_internet_architecture_cdns_and_streaming.md`](26_internet_architecture_cdns_and_streaming.md) | Internet architecture, CDNs and streaming | Added 29 Nov 2026 (Tier 3, section 11). The end-to-end argument with a failing-relay transfer only a hash catches, RFC 1958 principles and where real networks bend them; CDN tiers and request routing (DNS, anycast, redirect, client-side); HTTP caching (RFC 9111) in a running `nginx` edge in front of a slow origin: miss, hit, stale, background update and a 304; a 40-request stampede (40 origin requests without coalescing, 1 with it) and stale served with the origin down; hit ratio against cache size under Zipf popularity; rendezvous hashing placement; HLS encoded with `ffmpeg` and played over a shaped link by two adaptation rules; AIMD fairness and RTT bias; kernel CUBIC, BBR and Reno through shallow and deep buffers (bufferbloat). No `netem` in the VM, so no delay or long-path loss was reproduced. 20 questions, 7 scenarios. NET 15 section 3.18 (Q149 to Q157) added | none |
+| 27 | [`27_vpns_ipsec_wireguard_and_zero_trust.md`](27_vpns_ipsec_wireguard_and_zero_trust.md) | VPNs and secure access | Added 5 Dec 2026 (second audit, section 12). IPsec SAs, SPIs, ESP and modes; IKEv2's four messages captured on both sides of a NAT router (strongSwan with certificates, user-space ESP); NAT detection and UDP 4500; TS_UNACCEPTABLE, NO_PROPOSAL_CHOSEN and AUTHENTICATION_FAILED produced one at a time; rekey and dead peer detection with real timings; a remote-access client given a virtual IP by a configuration payload; WireGuard handshake sizes, roaming and cryptokey routing (`wireguard-go`); TLS VPNs; overhead and MTU checked against captures; zero trust in NIST SP 800-207 terms, ZTNA and SASE; a VPN gateway design. 20 questions, 7 scenarios. NET 15 section 3.19 (Q158 to Q166) added | none |
 
 ---
 
@@ -198,6 +199,7 @@ Every NET tutorial follows these rules, so the track is something you run and lo
 | 25 | WAN and service provider networking | Written (29 Nov 2026), Tier 3 addition |
 | WF 18 | Enterprise Wi-Fi authentication and attacks | Written (29 Nov 2026), Tier 3 addition |
 | 26 | Internet architecture, CDNs and streaming | Written (29 Nov 2026), Tier 3 addition; all 12 approved proposals are now written |
+| 27 | VPNs and secure access | Written (5 Dec 2026), first item of the second audit (section 12) |
 
 Cross-track view: [`../00_MASTER_PLAN.md`](../00_MASTER_PLAN.md).
 
@@ -376,3 +378,34 @@ All are **proposals, not started**, except NET 18, NET 19, WF 16, NET 20, NET 21
 1. Approve, drop or reorder the 12 proposals above.
 2. Whether Tier 3 should be written at all, or only on demand.
 3. Whether the debugging track (DBG 03 onward) waits until Tier 1 is finished, as networking did, or resumes after each tier.
+
+## 12. Second coverage audit (5 December 2026)
+
+After all 12 additions from section 11 were written, the whole track (NET 01 to 26, WF 01 to 18) was checked a second time. The check had two parts: a term-by-term search of the tutorials for topics that senior and staff roles probe, and reports of interviews and job descriptions at the target companies. Those reports said:
+
+- **Palo Alto Networks**: interviews go deep on IPsec, IKE phases, SSL VPNs, PKI and zero trust, and include troubleshooting cases such as "phase 1 up, phase 2 down".
+- **Nvidia** networking and DOCA roles: DPDK, OVS and OVN, SR-IOV, DPU representors, Linux host and VM networking, plus switch design and forwarding-table questions.
+- **Wi-Fi software roles** (Qualcomm-style reports): channel selection, rate control, airtime fairness and schedulers, asked at the algorithm level.
+
+What was already deep: every layer from PHY to application, datacenter, RDMA and AI fabrics, WAN, CDNs, Wi-Fi from the PHY to enterprise authentication, troubleshooting and coding drills. What was thin:
+
+| Gap | Where it was only touched | Why it matters |
+|---|---|---|
+| VPNs and secure access (IKEv2 in depth, NAT-T, WireGuard, TLS VPNs, zero trust, ZTNA, SASE) | NET 09 section 9 (one section) | Palo Alto and Cisco interview core |
+| Linux host and virtual networking (netlink programming, policy routing, bridges and VLAN filtering, bonding, macvlan, tun and tap, OVS and OVN, SR-IOV, virtio and vhost, DPU representors, switchdev) | LX 08, NET 06, NET 17 and NET 21 in passing | Nvidia DPU and SDN roles; every Linux-based AP or router; cloud host networking |
+| Wi-Fi AP algorithms in code (rate control, airtime-fair scheduling, automatic channel selection, band and client steering, OFDMA resource-unit allocation) | WF 03, WF 10 and WF 16 explain them in words | Wi-Fi software and firmware interviews ask for the algorithm |
+| Real-time media and NAT traversal (STUN, TURN, ICE, RTP and RTCP, jitter buffers, WebRTC, SIP, real-time congestion control) | Mentioned in NET 09 and NET 16 | Calling and conferencing at Meta, Microsoft and Google; NAT behaviour |
+| Other radios on and around an AP (Bluetooth LE, 802.15.4 with Thread, Zigbee and Matter, private LTE and 5G, CBRS, coexistence) | WF 11 and WF 15 in passing | Enterprise APs carry IoT radios; Wi-Fi against 5G questions |
+
+Considered and left out: time-sensitive networking (TSN), which is niche for the target roles; PTP is already in NET 20.
+
+### 12.1 Additions (approved by Prince, 5 Dec 2026: "plan it and complete")
+
+| Order | ID | File | Contents | Lab |
+|---|---|---|---|---|
+| 1 | NET 27 | `27_vpns_ipsec_wireguard_and_zero_trust.md` | Section 12 gap 1 | strongSwan IKEv2 through NAT, WireGuard, models. **Written 5 Dec 2026.** |
+| 2 | NET 28 | `28_linux_host_and_virtual_networking.md` | Netlink and rtnetlink in C, policy routing, bridges, tun and tap, namespaces, OVS flows; bonding, macvlan, SR-IOV, virtio, vhost, DPUs and switchdev explained | Raw netlink program, policy routing, Linux bridge, OVS user-space datapath, tun and tap; modules this kernel lacks are explained, not run |
+| 3 | WF 19 | `10_wifi/19_wifi_ap_algorithms_in_code.md` | Minstrel-style rate control, deficit airtime scheduler, channel selection scoring, steering, RU allocation | Simulations with tests against brute force or reference behaviour |
+| 4 | NET 29 | `29_real_time_media_and_nat_traversal.md` | NAT behaviour types, STUN, TURN, ICE, RTP and RTCP, jitter buffers, WebRTC, SIP outline, real-time congestion control | A STUN exchange and NAT-type tests in namespaces, a jitter buffer model |
+| 5 | WF 20 | `10_wifi/20_iot_and_cellular_radios_around_the_ap.md` | Bluetooth LE, 802.15.4 with Thread and Matter, Zigbee, private LTE and 5G, CBRS, coexistence with Wi-Fi | Models; no radios in the VM |
+
