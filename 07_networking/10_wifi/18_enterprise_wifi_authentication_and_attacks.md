@@ -376,6 +376,7 @@ An interview rarely asks for exploit steps. It asks whether you know what the at
 | **Evil twin or rogue AP** | An AP that offers a trusted network's name to lure clients | Clients that do not validate the RADIUS server certificate, or open and PSK networks with no server identity | Validate the server certificate and name (section 6), use EAP-TLS, push profiles by MDM, run a **WIPS** that detects rogue and impersonating APs |
 | **Deauthentication floods** | Forged management frames that disconnect clients | Management frames were unprotected in WPA2 | **PMF** (802.11w), required on WPA3; WIPS detection |
 | **KRACK (2017)** | Replaying a handshake message makes a client reinstall an already-used key and reset nonce and replay counters | A flaw in how the 4-way handshake implementations handled retransmitted message 3 (a protocol-level specification weakness) | Patch **clients** (and APs for roaming functions); the fix is a patch, not a configuration |
+| **Kr00k (2019, CVE-2019-15126)** | After a disassociation, frames still waiting in a vulnerable chip's transmit buffer went out encrypted with an all-zero key, so a nearby listener could decrypt them | A chip firmware bug in Broadcom and Cypress FullMac chips: the pairwise key was cleared on disassociation but the buffered frames were still sent; similar bugs were later found in other vendors' chips | Chip and device firmware patches on both clients and APs; PMF makes forced disassociation harder; TLS or VPN above the radio |
 | **FragAttacks (2021)** | A family of design and implementation flaws in frame aggregation and fragmentation handling | Several were flaws in the standard itself, the rest in implementations | Firmware patches, TLS or VPN above the radio for sensitive traffic, and keeping APs updated |
 | **Dragonblood (2019)** | Side-channel and downgrade weaknesses in WPA3's SAE handshake (and in EAP-pwd) | Early implementation and design choices in the password element derivation, and transition-mode downgrade | Patched implementations, the standard's revisions, WPA3-only where possible |
 | **Offline password guessing** | Capturing a handshake or inner exchange and guessing the password | Weak passphrases and weak inner methods | EAP-TLS (no password), long random PSKs, SAE (resists offline guessing), MSCHAPv2 only inside a validated tunnel |
@@ -462,6 +463,9 @@ Sensors classify nearby devices as authorised, neighbour or rogue and alert or c
 **Q20. Why is the RADIUS shared secret important?**
 It protects the key attributes and authenticates DAS messages; with MD5-based RADIUS it must be long and random, and the path should be IPsec or RADSEC if untrusted.
 
+**Q21. What was Kr00k, and why is it a firmware lesson rather than a protocol one?**
+On vulnerable chips the key was zeroed at disassociation while frames were still queued, so those frames left encrypted with an all-zero key. The 802.11 standard was not at fault: the state machine in the chip released the key before draining its queue. Fix by firmware; it leaked a few frames per disassociation, not the key itself.
+
 ---
 
 ## 15. Scenarios and design questions
@@ -526,6 +530,8 @@ It protects the key attributes and authenticates DAS messages; with MD5-based RA
 **Run fresh in this VM** (`hostapd` and `wpa_supplicant` 2.10, `openssl` 3.0.13, `tshark`, Python 3): EAP-TLS login over the wired 802.1X driver, with a separate `hostapd` RADIUS server; the EAP packet sequence and the RADIUS exchange captured with `tshark` (6 requests, 5 challenges, 1 accept); the Access-Accept VLAN attributes; PEAP-MSCHAPv2 with the right CA and with the wrong CA (rejected before inner authentication); a Disconnect-Request answered by a Disconnect-ACK; and the certificate checks. The output shown comes from those runs.
 
 **Fetched and read** (check the pages before quoting): RFC 9190 (EAP-TLS with TLS 1.3: identity privacy, tickets, revocation checking, exporter-based key derivation); RFC 5176 (message codes 40 to 45, UDP 3799, MD5-based request authentication, session-identifying attributes); a web search result list on WPA3 transition-mode downgrade (titles only, none read in full).
+
+**From search results, read in summary only** (check before quoting): Kr00k, CVE-2019-15126, from ESET's white paper and pages and press coverage (all-zero key used for frames left in the transmit buffer after disassociation, Broadcom and Cypress FullMac chips, patched by the chip and device makers, related bugs found later in other vendors' chips).
 
 **From memory** (check before quoting): EAP-FAST and EAP-TTLS details; RADSEC; PMK caching, OKC and 802.11r behaviour; the WPA3-Enterprise 192-bit suite list; the `hostapd` WPA3 fragment; the attack summaries for KRACK, FragAttacks and Dragonblood (conceptual, with no technical detail beyond that); SCEP and EST; WIPS classification terms.
 

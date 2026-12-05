@@ -1,6 +1,6 @@
 # Networking and Communication: Track Plan
 
-> **Track code:** NET · **Weeks:** 10–15 for NET 01–09, 16–19 for NET 11–14, 24 for NET 15 · **Budget:** ~40 hours · **Prerequisites:** OS 01–03 and 17 (system calls, processes, IPC basics); C 02–04 (pointers, structs, endianness); LX 08 (the Linux networking toolbox: `ip`, `ss`, `tcpdump`, `netns`, `nft`), which NET uses from the first tutorial
+> **Track code:** NET · **Weeks:** 10 to 15 for NET 01 to 09, 16 to 19 for NET 11 to 14, 24 for NET 15 · **Budget:** ~40 hours · **Prerequisites:** OS 01 to 03 and 17 (system calls, processes, IPC basics); C 02 to 04 (pointers, structs, endianness); LX 08 (the Linux networking toolbox: `ip`, `ss`, `tcpdump`, `netns`, `nft`), which NET uses from the first tutorial
 
 This track follows a packet all the way down and back up: from Ethernet frames and IP routing, through TCP's state machine and congestion control, into the socket API and the Linux network stack, out to the protocols the web runs on, and into the security devices that inspect it all. NET 11 to 14 then widen from one host to the fabric: datacenter routing, RDMA and lossless Ethernet, load balancers, and queueing and QoS. Your Wi-Fi platform experience covers parts of L2 already; this track makes the rest as solid, and builds the network-security depth that security roles interview for.
 
@@ -44,7 +44,7 @@ Networking questions arrive from several directions: "what happens when you type
 | 07 | [`07_zero_copy_networking.md`](07_zero_copy_networking.md) | Zero-copy networking | The copies you remove, `AF_PACKET` rings, XDP, `AF_XDP`, DPDK, transmit-side zero-copy | Written (Nov 2026) | 14 |
 | 08 | [`08_application_protocols_dns_http_tls.md`](08_application_protocols_dns_http_tls.md) | Application protocols: DNS, HTTP and TLS | DNS resolution and caching, HTTP/1.1 (keep-alive, head-of-line blocking), HTTP/2 (streams, HPACK), HTTP/3 over QUIC, TLS 1.3 handshake, certificates and chains of trust, gRPC, WebSockets, MQTT for IoT, DHCP, NTP and PTP at a glance, SNMP and gNMI/streaming telemetry for network devices | Written (Nov 2026) | 14 |
 | 09 | [`09_network_security_firewalls_ips_dpi.md`](09_network_security_firewalls_ips_dpi.md) | Network security: firewalls, IPS and DPI | Stateless vs stateful firewalls, connection tracking and session tables, NAT in a firewall, application identification, IDS vs IPS, signature matching (Aho-Corasick, regex engines), TLS decryption and its trade-offs, IPsec and VPNs, DDoS defences, SYN cookies, rate limiting and policing of control-plane traffic | Written (Nov 2026) | 15 |
-| 10 | [`10_wifi/`](#10-the-wi-fi-sub-track-wf-01-to-wf-13) | Wi-Fi (802.11) sub-track, WF 01 to WF 15 | Every Candela session plus gap topics, in detail: see section 10 | Priority raised 23 Nov 2026; WF 01 to WF 18 written | after 15 |
+| 10 | [`10_wifi/`](#10-the-wi-fi-sub-track-wf-01-to-wf-20) | Wi-Fi (802.11) sub-track, WF 01 to WF 20 | Every Candela session plus gap topics, in detail: see section 10 | Priority raised 23 Nov 2026; WF 01 to WF 20 written | after 15 |
 | 11 | [`11_routing_protocols_and_datacenter_fabrics.md`](11_routing_protocols_and_datacenter_fabrics.md) | Routing protocols and datacenter fabrics | Link-state against distance-vector, OSPF (areas, LSA flooding, SPF), BGP (sessions, path attributes, best-path selection, eBGP and iBGP, route reflectors, update processing), BGP as the datacenter IGP, leaf-spine and Clos topologies, oversubscription, ECMP and hash polarisation, flowlets, VXLAN and EVPN, BFD, convergence after a link failure, how a route reaches the hardware (FIB, SONiC at a glance) | Written (Nov 2026) | 15 |
 | 12 | [`12_rdma_roce_and_lossless_fabrics.md`](12_rdma_roce_and_lossless_fabrics.md) | RDMA, RoCE and lossless fabrics | Why RDMA (kernel bypass, zero-copy, offloaded transport), verbs (QP, CQ, MR, send, write, read), InfiniBand against RoCEv2, PFC and head-of-line blocking, ECN and DCQCN, PFC storms and deadlock, incast, packet spraying and adaptive routing, collectives and how NCCL ring and tree traffic loads a fabric. Cross-reference CO 29 for the topology maths | Written (Nov 2026) | 17 |
 | 13 | [`13_load_balancing_proxies_and_anycast.md`](13_load_balancing_proxies_and_anycast.md) | Load balancing, proxies and anycast | L4 against L7, NAT mode against DSR, consistent hashing and Maglev hashing, connection tracking and the problem of backend changes, health checks, IPVS and `nftables` load balancing, XDP load balancers (Katran-style), anycast and BGP, reverse proxies and connection pooling, TLS termination. Cross-reference the load-balancing design problem in `11_hld` | Written (Nov 2026) | 18 |
@@ -183,8 +183,8 @@ Every NET tutorial follows these rules, so the track is something you run and lo
 
 | # | Topic | Status |
 |---|---|---|
-| 01–09, 11–15 | Core topics | NET 01 to 09 and 11 to 15 written (Nov 2026; NET 10 is the Wi-Fi stretch sub-track) |
-| 10 | Wi-Fi sub-track (WF 01 to WF 15) | Written (priority raised 23 Nov 2026): WF 01 to WF 15 written, so the Wi-Fi sub-track is complete. All NET 01 to NET 15 tutorials rewritten in the concept-first WF 14 style (Nov 2026) |
+| 01 to 09, 11 to 15 | Core topics | NET 01 to 09 and 11 to 15 written (Nov 2026; NET 10 is the Wi-Fi stretch sub-track) |
+| 10 | Wi-Fi sub-track (WF 01 to WF 20) | Written (priority raised 23 Nov 2026): WF 01 to WF 15 written first, WF 16 to WF 20 added by the audits, so the Wi-Fi sub-track is complete. All NET 01 to NET 15 tutorials rewritten in the concept-first WF 14 style (Nov 2026) |
 | 14 | Queueing | Written (Nov 2026, added after the audit) |
 | 16 | Foundations gaps | Written (Nov 2026) |
 | 17 | Cloud, SDN, automation and labs | Written (Nov 2026) |
@@ -238,7 +238,7 @@ The plan was compared with: Stanford CS144 and its lab list, Berkeley CS168's sy
 
 ---
 
-## 10. The Wi-Fi sub-track (WF 01 to WF 15)
+## 10. The Wi-Fi sub-track (WF 01 to WF 20)
 
 Source compared: the Candela Technologies *Wi-Fi Technology Fundamentals* course page (Part 1 basics, Modules 1 to 4, sessions 1a to 4d; Part 2 advanced, Modules 5 to 8, sessions 5a to 8d). I read the page's outline; I did not open the slide decks or videos, so the tutorials will be written from the topic lists plus the standards and your platform knowledge, and will say where they rely on memory. The course targets junior and mid-level engineers, so these tutorials go deeper than its sessions where a Senior or Staff interview does (frame formats, 4-way handshake keys, airtime and rate maths, roaming timings, driver interfaces).
 
@@ -416,4 +416,19 @@ Considered and left out: time-sensitive networking (TSN), which is niche for the
 | 3 | WF 19 | `10_wifi/19_wifi_ap_algorithms_in_code.md` | Minstrel-style rate control, deficit airtime scheduler, channel selection scoring, steering, RU allocation | Simulations with tests against brute force or reference behaviour. **Written 5 Dec 2026.** |
 | 4 | NET 29 | `29_real_time_media_and_nat_traversal.md` | NAT behaviour types, STUN, TURN, ICE, RTP and RTCP, jitter buffers, WebRTC, SIP outline, real-time congestion control | A STUN exchange and NAT-type tests in namespaces, a jitter buffer model. **Written 5 Dec 2026.** |
 | 5 | WF 20 | `10_wifi/20_iot_and_cellular_radios_around_the_ap.md` | Bluetooth LE, 802.15.4 with Thread and Matter, Zigbee, private LTE and 5G, CBRS, coexistence with Wi-Fi | Models; no radios in the VM. **Written 5 Dec 2026.** |
+
+## 13. Final verification (5 December 2026)
+
+After WF 20 the whole track (49 files: the plan, NET 01 to 09 and 11 to 29, WF 01 to 20) was checked once more before closing it.
+
+| Check | Result |
+|---|---|
+| Relative links and anchors | 1 broken anchor (this plan's link to section 10, still named "WF 01 to WF 13"); fixed, now 0 |
+| Style rules (tabs, trailing spaces, long dashes, banned words) | 2 en dashes in this plan's header lines, fixed; the remaining hits are the product name "Wi-Fi Easy Connect" |
+| Stale status text | Section 10 and its table rows still said WF 01 to WF 15 or 18; updated to WF 20 |
+| Mermaid diagrams | 103 of 103 render with `mmdc` |
+| Code blocks | 192 Python and C blocks run or compiled one by one: 166 passed alone; of the other 26, 12 pass when run in order with the blocks before them in the same tutorial, 2 are marked excerpts of longer scripts, 9 need command-line arguments, a lab namespace or a server from the tutorial's lab, 2 C files need a sibling file or `libibverbs` (both compile in context), and 1 waits on a server by design. No block was broken |
+| Coverage (about 300 interview terms searched across the track) | Three gaps, added: the Fresnel zone and outdoor point-to-point links (WF 11 section 3.3, run fresh), Kr00k with the chip-firmware lesson (WF 18 section 12 and Q21), and reading `TCP_INFO` from inside a program (NET 20 section 8.2 and Q21, run fresh). Other terms were present under other names |
+
+The networking track, core and Wi-Fi, is complete. The next track in the master plan is debugging (DBG 03 onwards), then the kernel.
 

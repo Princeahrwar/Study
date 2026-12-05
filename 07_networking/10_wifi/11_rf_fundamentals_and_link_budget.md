@@ -113,6 +113,38 @@ Published models give a sense of the numbers. The **ITU indoor model** (Recommen
 
 **The shadowing term.** Even a good model is a median. Real indoor signals vary around it with a log-normal spread of several dB (shadowing from furniture, people, doors). This is separate from multipath fading (section 5), which varies over centimetres. Treat the model as a mean and add a **margin** for both.
 
+### 3.3 Outdoors: line of sight is not enough
+
+A point-to-point bridge between buildings, or an outdoor mesh backhaul, behaves close to free space only if the path is clear of a region around the straight line, not just the line itself. That region is the **first Fresnel zone**: an ellipsoid between the two antennas, widest at mid-path, inside which reflected or diffracted paths arrive less than half a wavelength longer than the direct one. An obstacle inside it (a roof edge, trees, the ground itself) adds loss even when the far antenna is visible. The working rule is to keep **at least 60% of its radius clear**; an obstacle that just grazes the line of sight costs about 6 dB. Over a few kilometres the **Earth's curve** also rises into the path, computed with an effective Earth radius of 4/3 the real one to allow for normal refraction.
+
+```python
+import math
+def fresnel_r1(d1_km, d2_km, f_ghz):
+    """Radius of the first Fresnel zone in metres at a point d1 from one end and d2 from the other."""
+    return 17.32 * math.sqrt(d1_km * d2_km / (f_ghz * (d1_km + d2_km)))
+def earth_bulge_m(d_km, k=4/3):
+    """Height of the Earth's curve at mid-path, with the usual effective-radius factor k = 4/3."""
+    return (d_km * 1000) ** 2 / (8 * k * 6371e3)
+print("%7s %6s %9s %9s %9s %13s" % ("link", "GHz", "r1 (m)", "60% (m)", "bulge (m)", "clear above"))
+for d in (0.5, 2, 10):
+    for f in (2.4, 5.8):
+        r = fresnel_r1(d / 2, d / 2, f); b = earth_bulge_m(d)
+        print("%5.1fkm %6.1f %9.2f %9.2f %9.2f %11.2f m" % (d, f, r, 0.6 * r, b, 0.6 * r + b))
+```
+
+```text
+$ python3 fresnel.py
+   link    GHz    r1 (m)   60% (m) bulge (m)   clear above
+  0.5km    2.4      3.95      2.37      0.00        2.38 m
+  0.5km    5.8      2.54      1.53      0.00        1.53 m
+  2.0km    2.4      7.91      4.74      0.06        4.80 m
+  2.0km    5.8      5.09      3.05      0.06        3.11 m
+ 10.0km    2.4     17.68     10.61      1.47       12.08 m
+ 10.0km    5.8     11.37      6.82      1.47        8.29 m
+```
+
+**What to say from it.** The zone is metres wide, not centimetres: about 8 m at mid-path for 2 km at 2.4 GHz, so a link that "looks clear" over a roof parapet a few metres below the beam is not clear. Higher frequency narrows it (it scales as one over the square root of frequency), which is one reason 5 GHz and 60 GHz bridges mount lower. Below about 2 km the Earth's curve is negligible; at 10 km it adds about 1.5 m. Mount heights therefore come from the obstacle height at each point plus 60% of the zone radius there (use d1 and d2 for that point, not mid-path), plus the bulge, plus growth margin for trees. Then the link budget of section 4 applies with the free-space exponent, a rain and fade margin, and antennas with enough gain to keep the beam narrow.
+
 ## 4. The link budget
 
 ### 4.1 The sum
@@ -344,6 +376,7 @@ The point of the exercise is the order: **requirement, then link budget, then ca
 12. **How would you size an AP deployment for an office?** Requirement to signal and SNR, then capacity per cell, then channel reuse, then power and survey.
 13. **A customer adds APs and performance drops. Why?** Co-channel overlap, higher noise floor, beacon overhead, power too high.
 14. **Why is a site survey still needed if you have a model?** Typical indoor predictions are 7 to 8 dB wrong; walls, furniture and clients differ.
+15. **A 2 km bridge between two buildings has clear line of sight but a weak, unstable signal. Why?** The first Fresnel zone is obstructed: at mid-path it is about 8 m in radius at 2.4 GHz and 5 m at 5.8 GHz, and at least 60% of it must be clear. Raise the antennas or move them so the roof edges and trees fall outside it; beyond a few kilometres add the Earth's bulge.
 
 ## 13. Scenarios and design questions
 
@@ -405,9 +438,10 @@ The point of the exercise is the order: **requirement, then link budget, then ca
 | Co-channel SIR | 10 n log10(D) - 10 log10(k); about 3 cell radii for 9 dB |
 | Width | +3 dB noise per doubling: peak rate near, range far is worse |
 | MIMO at the edge | Diversity and beamforming, not streams |
+| Fresnel zone | r1 = 17.32 sqrt(d1 d2 / (f D)) m (km, GHz); keep 60% clear; Earth bulge D^2 / (8 x 4/3 R) |
 
 ## 16. Sources and caveats
 
-Web sources used for this tutorial: Wikipedia's [ITU model for indoor attenuation](https://en.wikipedia.org/wiki/ITU_model_for_indoor_attenuation) and ITU-R [Recommendation P.1238](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.1238-7-201202-S!!PDF-E.pdf) (distance power-loss coefficients and floor penetration factors for 5 GHz offices); the arXiv paper on the [TMB path loss model for 5 GHz indoor Wi-Fi](https://arxiv.org/pdf/1812.00667) (the fitted model, its 7.7 dB RMS error, and the empirical relation between RSSI and MCS); and Juniper Mist's [transmit power notation](https://www.juniper.net/documentation/us/en/software/mist/mist-wireless/topics/ref/mist-power-notation.html) (per-chain against total against EIRP, and the 6 GHz PSD limits). The Candela RF material is the syllabus.
+Web sources used for this tutorial: Wikipedia's [ITU model for indoor attenuation](https://en.wikipedia.org/wiki/ITU_model_for_indoor_attenuation) and ITU-R [Recommendation P.1238](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.1238-7-201202-S!!PDF-E.pdf) (distance power-loss coefficients and floor penetration factors for 5 GHz offices); the arXiv paper on the [TMB path loss model for 5 GHz indoor Wi-Fi](https://arxiv.org/pdf/1812.00667) (the fitted model, its 7.7 dB RMS error, and the empirical relation between RSSI and MCS); and Juniper Mist's [transmit power notation](https://www.juniper.net/documentation/us/en/software/mist/mist-wireless/topics/ref/mist-power-notation.html) (per-chain against total against EIRP, and the 6 GHz PSD limits). The Candela RF material is the syllabus. For section 3.3, the first Fresnel zone formula (17.32 times the square root of d1 d2 over f D, metres from km and GHz), the 60% clearance rule, about 6 dB for an obstruction grazing the line of sight, and the Earth-bulge formula with a 4/3 effective radius come from the RF Cafe, Omni Calculator, L-com and Campbell Scientific pages and an RF glossary, read in search summaries only; the table was run fresh.
 
 Caveats. Every function above was run: the dB helpers, noise floor, free-space loss, the log-distance budget, the fade margin (checked against a simulation of random phasor sums), the EIRP and PSD conversion, and the co-channel SIR. The MCS SNR thresholds use an **assumed 8 dB gap to the Shannon limit**, so they show the shape of a real receiver's table and are not any chip's datasheet. Indoor exponents, wall losses, the standard's minimum sensitivities and typical transmit powers are from experience and memory, and the ITU coefficients were taken from a summary page that did not show the full formula, so check the recommendation before you quote it. The 6 GHz power limits differ by country and device class, and the figures quoted (5 dBm/MHz with 30 dBm for the US and 10 dBm/MHz with 23 dBm for the EU) come from the Juniper page. The office design in section 9 is an illustration with round numbers, not a replacement for a survey.

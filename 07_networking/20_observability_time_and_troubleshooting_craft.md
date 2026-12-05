@@ -464,6 +464,39 @@ The replies were not lost (receiver tx 370 equals sender rx 370), which agrees w
 
 On the host, `ss -ti` shows what TCP itself measured for each connection: the congestion control in use (`bbr` in this VM), `rtt` with its variance, `cwnd`, `mss`, `retrans`, bytes sent and acknowledged, and for BBR the estimated bandwidth. `nstat` shows system-wide TCP counters such as `TcpRetransSegs`. Retransmissions are the **symptom** of loss or delay, with the cause elsewhere: a rising `retrans` count with a clean local NIC points at the network, a rising count with NIC drops points at the host. TCP's view is also what the **application** experiences, which makes it a good first look before packet captures.
 
+The same numbers are available **inside the application**: `ss` reads them from the kernel's `struct tcp_info`, and a program can read its own connection's copy with `getsockopt(IPPROTO_TCP, TCP_INFO)`. Services log or export these per connection (RTT, retransmits, congestion window) so a slow request can be blamed on the network or not without a capture. The layout is fixed and append-only in `linux/tcp.h`: eight one-byte fields, then 32-bit fields starting with `tcpi_rto`; newer kernels add fields at the end, so code reads only the length it knows. One run on loopback:
+
+```python
+# tcpinfo.py: read the kernel's per-connection TCP state from inside the program, as ss -ti does
+import socket, struct, threading
+srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1)
+def sink():
+    c, _ = srv.accept()
+    while c.recv(65536): pass
+threading.Thread(target=sink, daemon=True).start()
+s = socket.create_connection(srv.getsockname())
+s.sendall(b"x" * 5_000_000)
+raw = s.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 256)
+# struct tcp_info (linux/tcp.h): 8 one-byte fields, then 32-bit fields in a fixed order
+f = struct.unpack_from("8B24I", raw)
+state, ca_state = f[0], f[1]                       # TCP state; congestion state (0 = Open)
+rto, ato, snd_mss, rcv_mss, unacked, sacked, lost = f[8:15]
+rtt, rttvar, snd_ssthresh, snd_cwnd = f[23:27]     # u32 fields 15 to 18 after the 8 bytes
+total_retrans = f[31]
+print("state %d (1 = ESTABLISHED), ca_state %d, mss %d, rto %d us" % (state, ca_state, snd_mss, rto))
+print("rtt %d us, rttvar %d us, cwnd %d segments, ssthresh %d" % (rtt, rttvar, snd_cwnd, snd_ssthresh))
+print("unacked %d, lost %d, total retransmits %d" % (unacked, lost, total_retrans))
+```
+
+```text
+$ python3 tcpinfo.py
+state 1 (1 = ESTABLISHED), ca_state 0, mss 65483, rto 204000 us
+rtt 127 us, rttvar 188 us, cwnd 14 segments, ssthresh 15
+unacked 2, lost 0, total retransmits 2
+```
+
+Loopback gives an RTT of tens of microseconds and a 64 KiB MSS; on a real path the same fields show the path's RTT, and `total_retrans` rising while the local NIC is clean points at the network, as above.
+
 ---
 
 ## 9. Time: why it matters, how it is kept, and the error you cannot see
@@ -686,6 +719,9 @@ Start with the log for flap timestamps and pattern, then physical-layer counters
 **Q20. What would you alert on for a network?**
 Symptoms users feel: probe loss and latency per path, error and discard rates on important links, BGP or link adjacency loss, with duration thresholds from a baseline and correlation so one root cause pages once. Treat utilisation near capacity as a capacity-planning signal unless it is causing loss.
 
+**Q21. How does a service find out, per request, whether the network was slow?**
+It reads `TCP_INFO` with `getsockopt` on the connection (the same `struct tcp_info` that `ss -ti` prints) and logs RTT, RTT variance, retransmits and congestion window with the request. High RTT or retransmits mean the path; normal values with a slow response mean the server.
+
 ---
 
 ## 14. Scenarios and design questions
@@ -764,7 +800,7 @@ Symptoms users feel: probe loss and latency per path, error and discard rates on
 
 **Fetched and read while writing:** the [Kentik comparison of SNMP and streaming telemetry](https://www.kentik.com/kentipedia/snmp-vs-streaming-telemetry/) (polling intervals, scaling, data models, source timestamps, limits); the [Kentik article on NetFlow, sFlow and IPFIX](https://www.kentik.com/blog/accurate-visibility-with-netflow-sflow-and-ipfix/) (flow cache against sampling, delay, accuracy); Ivan Pepelnjak's [network troubleshooting guidelines](https://blog.ipspace.net/2018/10/network-troubleshooting-guidelines/) (the method in section 10); and the [Meinberg article on NTP against PTP](https://blog.meinbergglobal.com/2013/11/22/ntp-vs-ptp-network-timing-smackdown) (a 2013 vendor blog, so the accuracy figures are the author's and depend on deployment). Located by search but **not read in full**: Juniper's gNMI subscription page, a Cisco Nexus packet-drop troubleshooting guide, and several interview-style troubleshooting guides.
 
-**Run fresh for this tutorial** (Linux 6.18 VM, `snmpd`, `ptp4l`, `iperf3`, `tshark` 4.2.2, `tcpdump`, `nftables`, Python): the SNMP counter lab against a real `snmpd` (32-bit against 64-bit deltas, wrap times); the syslog priority decode; the hand-built IPFIX export decoded by `tshark`, including the no-template case; the sampling simulation (400 trials per row); the IPv4-only against two-family BPF filters on a crafted pcap and the compiled BPF listing; the three-namespace loss lab (ping, interface counters, rule counters, captures at the router's ingress and egress, the TWAMP-style test); the offset and asymmetry simulation; and a two-instance `ptp4l` run with software timestamps.
+**Run fresh for this tutorial** (Linux 6.18 VM, `snmpd`, `ptp4l`, `iperf3`, `tshark` 4.2.2, `tcpdump`, `nftables`, Python): the SNMP counter lab against a real `snmpd` (32-bit against 64-bit deltas, wrap times); the syslog priority decode; the hand-built IPFIX export decoded by `tshark`, including the no-template case; the sampling simulation (400 trials per row); the IPv4-only against two-family BPF filters on a crafted pcap and the compiled BPF listing; the three-namespace loss lab (ping, interface counters, rule counters, captures at the router's ingress and egress, the TWAMP-style test); the offset and asymmetry simulation; and a two-instance `ptp4l` run with software timestamps. Added 5 Dec 2026: the `TCP_INFO` reader on loopback (field offsets from `linux/tcp.h`, from memory; its RTT and window values change from run to run).
 
 **Not run, and why:** no gNMI server or `gnmic` (section 4 is from the specification and the Kentik article); no ERSPAN or tap (no switch); no hardware timestamping NIC, so PTP accuracy beyond software timestamps is cited, not measured; the `ptp4l` pair shared one kernel clock, so it measured timestamp noise and not real synchronisation, and the loaded run was inconclusive; no `chronyd` run; `pktgen` and TRex were not run; SyncE, boundary and transparent clock behaviour on hardware are from the standards as I remember them. The TWAMP-style test is a teaching sketch, not RFC 5357.
 

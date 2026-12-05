@@ -589,6 +589,12 @@ Answers are written to be **said aloud in 20 to 40 seconds**, then extended by t
 189. **Why does scheduled access matter, and when private 5G over Wi-Fi?** Contention lets the latency tail grow with stations (model p99 gap 2.9 ms with 2 stations, 567 ms with 50) while a scheduler gives fixed turns. Private 5G suits large outdoor areas, moving machines and devices with modems; usually alongside Wi-Fi, which can schedule uplink with Wi-Fi 6 triggers.
 190. **Explain CBRS.** 3550 to 3700 MHz in the US under Part 96, three tiers coordinated by a SAS: incumbents, PAL licences in 3550 to 3650 MHz protected from GAA, and GAA licensed by rule with at least 80 MHz. ESC sensors detect incumbents; certified CBSDs register, get grants and heartbeat, and stop when a grant is suspended.
 
+### 3.23 Final verification additions ([WF 11](10_wifi/11_rf_fundamentals_and_link_budget.md), [WF 18](10_wifi/18_enterprise_wifi_authentication_and_attacks.md), [NET 20](20_observability_time_and_troubleshooting_craft.md))
+
+191. **A 2 km building-to-building bridge has clear line of sight but a weak, unstable signal. Why?** The first Fresnel zone is obstructed. Its radius is 17.32 sqrt(d1 d2 / (f D)) metres (km, GHz): about 8 m at mid-path at 2.4 GHz and 5 m at 5.8 GHz for 2 km. Keep at least 60% clear, and add the Earth's bulge (about 1.5 m at 10 km) on longer links.
+192. **What was Kr00k?** CVE-2019-15126: Broadcom and Cypress chips cleared the pairwise key on disassociation but still sent the frames queued in their transmit buffer, now encrypted with an all-zero key. A chip state-machine bug, not a protocol flaw, fixed by firmware on clients and APs.
+193. **How does a program see its own connection's RTT and retransmits?** `getsockopt(IPPROTO_TCP, TCP_INFO)` returns `struct tcp_info`, the same data `ss -ti` prints: RTT, RTT variance, congestion window, ssthresh, lost and total retransmits. Log it per request to separate network delay from server delay.
+
 ## 4. Design style questions
 
 A design question is answered in the same order every time: **requirements and numbers**, **the data path**, **state and what it costs**, **failure and how it is detected**, **what you would measure**. Say the numbers early; they decide the design.
